@@ -1,0 +1,49 @@
+package ru.nolytko.gigalearn.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ru.nolytko.gigalearn.entity.Lesson;
+import ru.nolytko.gigalearn.entity.Module;
+import ru.nolytko.gigalearn.repository.LessonRepository;
+import ru.nolytko.gigalearn.repository.ModuleRepository;
+
+@Service
+@RequiredArgsConstructor
+public class ModuleService {
+
+    private final ModuleRepository moduleRepository;
+    private final LessonRepository lessonRepository;
+
+    @Transactional
+    public Long addLesson(Long moduleId, String title, String content, String videoUrl) {
+        Module module = moduleRepository.findById(moduleId)
+                .orElseThrow(() -> new IllegalArgumentException("Module not found: " + moduleId));
+
+        Lesson lesson = Lesson.builder()
+                .title(title)
+                .content(content)
+                .videoUrl(videoUrl)
+                .module(module)
+                .build();
+
+        Lesson savedLesson = lessonRepository.save(lesson);
+        return savedLesson.getId();
+    }
+
+    @Transactional
+    public void deleteModule(Long id) {
+        if (!moduleRepository.existsById(id)) {
+            throw new IllegalArgumentException("Module not found: " + id);
+        }
+        // Каскад и orphanRemoval должны автоматически удалить связанные Lesson и Assignment
+        moduleRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public Module getModuleById(Long id) {
+        return moduleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Module not found: " + id));
+    }
+}
+
